@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Style Corner | Online Shop</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="index.html">STYLE<span>CORNER</span></a>
+    <nav>
+      <a href="#shop">Shop</a>
+      <a href="#about">About</a>
+      <a href="register.html">Register</a>
+    </nav>
+    <div class="header-actions">
+      <span id="welcomeText" class="welcome"></span>
+      <button id="cartButton" class="cart-button" type="button">Bag <span id="cartCount">0</span></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-content">
+        <p class="eyebrow">A LITTLE STYLE, EVERY DAY</p>
+        <h1>Find your<br><em>everyday favourite.</em></h1>
+        <p>Thoughtful accessories and simple essentials selected to make your day brighter.</p>
+        <a class="primary-button" href="#shop">Explore collection</a>
+      </div>
+      <div class="hero-note">NEW SEASON<br><strong>2026 COLLECTION</strong></div>
+    </section>
+
+    <section class="shop-section" id="shop">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">THE COLLECTION</p>
+          <h2>Shop our favourites</h2>
+        </div>
+        <label class="search-label">
+          <span class="sr-only">Search products</span>
+          <input id="searchInput" type="search" placeholder="Search products...">
+        </label>
+      </div>
+      <div id="categoryFilters" class="filters">
+        <button class="filter active" data-category="All">All</button>
+        <button class="filter" data-category="Bags">Bags</button>
+        <button class="filter" data-category="Jewellery">Jewellery</button>
+        <button class="filter" data-category="Accessories">Accessories</button>
+      </div>
+      <p id="shopMessage" class="shop-message" aria-live="polite">Loading products...</p>
+      <div id="productGrid" class="product-grid"></div>
+    </section>
+
+    <section class="about-section" id="about">
+      <div>
+        <p class="eyebrow">OUR IDEA</p>
+        <h2>Small details.<br><em>Big feeling.</em></h2>
+      </div>
+      <p>Style Corner is a student-made online shop concept. We bring together useful, lovely everyday accessories in one simple place. Browse the collection, search by name, and add your favourites to the bag.</p>
+    </section>
+  </main>
+
+  <footer>
+    <a class="logo" href="#">STYLE<span>CORNER</span></a>
+    <p>Made for the My Online Shop project · 2026</p>
+  </footer>
+
+  <dialog id="cartDialog" class="cart-dialog">
+    <div class="dialog-heading"><h2>Your bag</h2><button id="closeCart" class="close-button" aria-label="Close">×</button></div>
+    <div id="cartItems"></div>
+    <div class="cart-total"><span>Total</span><strong id="cartTotal">0 сом</strong></div>
+    <button id="checkoutButton" class="primary-button full-width">Place order</button>
+    <p id="cartMessage" class="shop-message" aria-live="polite"></p>
+  </dialog>
+
+  <script src="js/shop-api.js"></script>
+</body>
+</html>
