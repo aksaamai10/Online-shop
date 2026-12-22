@@ -11,6 +11,8 @@ async function loadProducts() {
     const message = document.getElementById("shopMessage");
 
     try {
+        message.textContent = "Loading products...";
+
         const response = await fetch(`${API_URL}/products`);
 
         if (!response.ok) {
@@ -21,11 +23,14 @@ async function loadProducts() {
 
         renderProducts();
 
-        message.textContent = `${allProducts.length} products available`;
+        message.textContent =
+            `${allProducts.length} products available`;
 
     } catch (error) {
         message.textContent =
-            "Could not connect to the shop server. Please restart server.py.";
+            "Could not connect to the shop server. Please try again later.";
+
+        console.error("Products error:", error);
     }
 }
 
@@ -34,12 +39,11 @@ async function loadProducts() {
 
 function renderProducts() {
     const grid = document.getElementById("productGrid");
+    const searchInput = document.getElementById("searchInput");
 
-    if (!grid) return;
+    if (!grid || !searchInput) return;
 
-    const search = document
-        .getElementById("searchInput")
-        .value.trim().toLowerCase();
+    const search = searchInput.value.trim().toLowerCase();
 
     const filtered = allProducts.filter(product => {
         const categoryMatch =
@@ -47,8 +51,8 @@ function renderProducts() {
             product.category === activeCategory;
 
         const searchMatch =
-            product.name.toLowerCase().includes(search) ||
-            product.description.toLowerCase().includes(search);
+            (product.name || "").toLowerCase().includes(search) ||
+            (product.description || "").toLowerCase().includes(search);
 
         return categoryMatch && searchMatch;
     });
@@ -69,13 +73,17 @@ function renderProducts() {
 
         const image = document.createElement("img");
         image.className = "product-image";
-        image.src = product.image_url;
-        image.alt = product.name;
+        image.src = product.image_url || "";
+        image.alt = product.name || "Product";
         image.loading = "lazy";
+
+        image.onerror = () => {
+            image.alt = "Image unavailable";
+        };
 
         const category = document.createElement("span");
         category.className = "product-category";
-        category.textContent = product.category;
+        category.textContent = product.category || "";
 
         imageWrap.append(image, category);
 
@@ -85,22 +93,24 @@ function renderProducts() {
         const details = document.createElement("div");
 
         const name = document.createElement("h3");
-        name.textContent = product.name;
+        name.textContent = product.name || "Unnamed product";
 
         const description = document.createElement("p");
-        description.textContent = product.description;
+        description.textContent = product.description || "";
 
         details.append(name, description);
 
         const price = document.createElement("span");
         price.className = "product-price";
+
         price.textContent =
-            `${product.price.toLocaleString("en-US")} сом`;
+            `${Number(product.price).toLocaleString("en-US")} сом`;
 
         info.append(details, price);
 
         const addButton = document.createElement("button");
         addButton.className = "add-button";
+        addButton.type = "button";
         addButton.textContent = "ADD TO BAG";
 
         addButton.addEventListener("click", () => {
@@ -135,14 +145,18 @@ function addToCart(product) {
 // UPDATE SHOPPING BAG
 
 function updateCart() {
+    const countElement = document.getElementById("cartCount");
+    const container = document.getElementById("cartItems");
+    const totalElement = document.getElementById("cartTotal");
+
+    if (!countElement || !container || !totalElement) return;
+
     const count = cart.reduce(
         (sum, item) => sum + item.quantity,
         0
     );
 
-    document.getElementById("cartCount").textContent = count;
-
-    const container = document.getElementById("cartItems");
+    countElement.textContent = count;
 
     container.innerHTML = "";
 
@@ -159,8 +173,9 @@ function updateCart() {
             `${item.name} × ${item.quantity}`;
 
         const amount = document.createElement("strong");
+
         amount.textContent =
-            `${(item.price * item.quantity).toLocaleString("en-US")} сом`;
+            `${(Number(item.price) * item.quantity).toLocaleString("en-US")} сом`;
 
         line.append(label, amount);
 
@@ -168,11 +183,12 @@ function updateCart() {
     });
 
     const total = cart.reduce(
-        (sum, item) => sum + item.price * item.quantity,
+        (sum, item) =>
+            sum + Number(item.price) * item.quantity,
         0
     );
 
-    document.getElementById("cartTotal").textContent =
+    totalElement.textContent =
         `${total.toLocaleString("en-US")} сом`;
 }
 
@@ -181,12 +197,15 @@ function updateCart() {
 
 async function placeOrder() {
     const message = document.getElementById("cartMessage");
+    const checkoutButton = document.getElementById("checkoutButton");
 
-    const userId = localStorage.getItem("shopUserId");
+    if (!message || !checkoutButton) return;
 
-    if (!userId) {
+    const userId = Number(localStorage.getItem("shopUserId"));
+
+    if (!Number.isInteger(userId) || userId <= 0) {
         message.textContent =
-            "Please register before placing an order.";
+            "Please register or log in before placing an order.";
         return;
     }
 
@@ -195,6 +214,11 @@ async function placeOrder() {
             "Your bag is empty. Add a product first.";
         return;
     }
+
+    checkoutButton.disabled = true;
+    checkoutButton.textContent = "PROCESSING...";
+
+    message.textContent = "Please wait...";
 
     try {
         const response = await fetch(`${API_URL}/orders`, {
@@ -205,7 +229,7 @@ async function placeOrder() {
             },
 
             body: JSON.stringify({
-                user_id: Number(userId),
+                user_id: userId,
 
                 items: cart.map(item => ({
                     product_id: item.id,
@@ -222,10 +246,12 @@ async function placeOrder() {
             );
         }
 
-        // FIXED: SERVER RETURNS order_ids, NOT order_id
+        const orderNumbers = Array.isArray(result.order_ids)
+            ? result.order_ids.join(", ")
+            : "confirmed";
 
         message.textContent =
-            `Order placed successfully! Order numbers: ${result.order_ids.join(", ")}`;
+            `Order placed successfully! Order numbers: ${orderNumbers}`;
 
         cart = [];
 
@@ -233,6 +259,12 @@ async function placeOrder() {
 
     } catch (error) {
         message.textContent = error.message;
+
+        console.error("Order error:", error);
+
+    } finally {
+        checkoutButton.disabled = false;
+        checkoutButton.textContent = "PLACE ORDER";
     }
 }
 
@@ -241,15 +273,21 @@ async function placeOrder() {
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    if (!document.getElementById("productGrid")) {
-        return;
-    }
+    const productGrid = document.getElementById("productGrid");
+
+    if (!productGrid) return;
+
+    // LOAD PRODUCTS
 
     loadProducts();
 
-    document
-        .getElementById("searchInput")
-        .addEventListener("input", renderProducts);
+    // SEARCH
+
+    const searchInput = document.getElementById("searchInput");
+
+    if (searchInput) {
+        searchInput.addEventListener("input", renderProducts);
+    }
 
     // CATEGORY FILTERS
 
@@ -257,7 +295,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         button.addEventListener("click", () => {
 
-            activeCategory = button.dataset.category;
+            activeCategory = button.dataset.category || "All";
 
             document.querySelectorAll(".filter").forEach(item => {
                 item.classList.remove("active");
@@ -272,40 +310,56 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // OPEN CART
 
-    document
-        .getElementById("cartButton")
-        .addEventListener("click", () => {
+    const cartButton = document.getElementById("cartButton");
+
+    if (cartButton) {
+        cartButton.addEventListener("click", () => {
 
             updateCart();
 
-            document.getElementById("cartDialog").showModal();
+            const dialog = document.getElementById("cartDialog");
+
+            if (dialog) {
+                dialog.showModal();
+            }
 
         });
+    }
 
     // CLOSE CART
 
-    document
-        .getElementById("closeCart")
-        .addEventListener("click", () => {
+    const closeCart = document.getElementById("closeCart");
 
-            document.getElementById("cartDialog").close();
+    if (closeCart) {
+        closeCart.addEventListener("click", () => {
+
+            const dialog = document.getElementById("cartDialog");
+
+            if (dialog) {
+                dialog.close();
+            }
 
         });
+    }
 
     // CHECKOUT
 
-    document
-        .getElementById("checkoutButton")
-        .addEventListener("click", placeOrder);
+    const checkoutButton = document.getElementById("checkoutButton");
+
+    if (checkoutButton) {
+        checkoutButton.addEventListener("click", placeOrder);
+    }
 
     // WELCOME MESSAGE
 
     const savedName = localStorage.getItem("shopUserName");
+    const welcomeText = document.getElementById("welcomeText");
 
-    if (savedName) {
-        document.getElementById("welcomeText").textContent =
-            `Hello, ${savedName}`;
+    if (savedName && welcomeText) {
+        welcomeText.textContent = `Hello, ${savedName}`;
     }
+
+    // INITIAL CART
 
     updateCart();
 
