@@ -1,6 +1,8 @@
+
 from pathlib import Path
 import sqlite3
-from flask import Flask, jsonify, request
+
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash
 
@@ -12,108 +14,221 @@ CORS(app)
 
 
 def get_db():
-    """Open a database connection and return rows as dictionaries."""
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
     return connection
 
 
 def initialize_database():
-    """Create the tables and insert the sample products if needed."""
     connection = get_db()
-    schema = (BASE_DIR / "database.sql").read_text(encoding="utf-8")
+
+    schema = (BASE_DIR / "database.sql").read_text(
+        encoding="utf-8"
+    )
+
     connection.executescript(schema)
     connection.commit()
     connection.close()
 
 
+# FRONTEND PAGES
+
+@app.get("/")
+def home():
+    return send_from_directory(BASE_DIR, "index.html")
+
+
+@app.get("/register.html")
+def register_page():
+    return send_from_directory(BASE_DIR, "register.html")
+
+
+@app.get("/shop-api.js")
+def javascript_file():
+    return send_from_directory(BASE_DIR, "shop-api.js")
+
+
+@app.get("/css/<path:filename>")
+def css_file(filename):
+    return send_from_directory(BASE_DIR / "css", filename)
+
+
+# GET ALL PRODUCTS
+
 @app.get("/api/products")
 def get_products():
     connection = get_db()
+
     products = connection.execute(
-        "SELECT id, name, description, price, category, image_url FROM products ORDER BY id"
+        """
+        SELECT id, name, description, price, category, image_url
+        FROM products
+        ORDER BY id
+        """
     ).fetchall()
+
     connection.close()
+
     return jsonify([dict(product) for product in products])
 
+
+# REGISTER USER
 
 @app.post("/api/register")
 def register():
     data = request.get_json(silent=True) or {}
-    name = data.get("name", "").strip()
-    email = data.get("email", "").strip().lower()
+
+    name = str(data.get("name", "")).strip()
+    email = str(data.get("email", "")).strip().lower()
     password = data.get("password", "")
-    if len(name) < 2 or "@" not in email or len(password) < 6:
-        return jsonify({"error": "Enter a name, valid email and password of at least 6 characters."}), 400
+
+    if (
+        len(name) < 2
+        or "@" not in email
+        or not isinstance(password, str)
+        or len(password) < 6
+    ):
+        return jsonify({
+            "error": "Enter a valid name, email and password of at least 6 characters."
+        }), 400
 
     connection = get_db()
+
     try:
+        password_hash = generate_password_hash(password)
+
         cursor = connection.execute(
-            "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
-            (name, email, generate_password_hash(password))
+            """
+            INSERT INTO users (name, email, password_hash)
+            VALUES (?, ?, ?)
+            """,
+            (name, email, password_hash)
         )
+
         connection.commit()
-        return jsonify({"user_id": cursor.lastrowid, "name": name}), 201
+
+        return jsonify({
+            "user_id": cursor.lastrowid,
+            "name": name,
+            "message": "Registration successful!"
+        }), 201
+
     except sqlite3.IntegrityError:
-        return jsonify({"error": "This email is already registered."}), 409
+        return jsonify({
+            "error": "This email is already registered."
+        }), 409
+
     finally:
         connection.close()
 
+
+# CREATE ORDER
 
 @app.post("/api/orders")
 def create_order():
     data = request.get_json(silent=True) or {}
+
     user_id = data.get("user_id")
     items = data.get("items", [])
-    if not user_id or not isinstance(items, list) or not items:
-        return jsonify({"error": "A registered user and at least one product are required."}), 400
+
+    if not isinstance(user_id, int) or isinstance(user_id, bool):
+        return jsonify({"error": "Please register first."}), 400
+
+    if not isinstance(items, list) or not items:
+        return jsonify({"error": "Your bag is empty."}), 400
 
     connection = get_db()
-    user = connection.execute("SELECT id FROM users WHERE id = ?", (user_id,)).fetchone()
-    if user is None:
-        connection.close()
-        return jsonify({"error": "User not found. Please register again."}), 404
 
     try:
+        user = connection.execute(
+            "SELECT id FROM users WHERE id = ?",
+            (user_id,)
+        ).fetchone()
+
+        if user is None:
+            return jsonify({"error": "User not found. Please register again."}), 404
+
         order_ids = []
+
         for item in items:
             product_id = item.get("product_id")
             quantity = item.get("quantity", 1)
-            if not isinstance(quantity, int) or quantity < 1 or quantity > 20:
-                raise ValueError("Quantity must be between 1 and 20.")
-            product = connection.execute("SELECT id FROM products WHERE id = ?", (product_id,)).fetchone()
+
+            if (
+                not isinstance(product_id, int)
+                or isinstance(product_id, bool)
+                or not isinstance(quantity, int)
+                or isinstance(quantity, bool)
+                or quantity < 1
+                or quantity > 20
+            ):
+                raise ValueError("Invalid product or quantity.")
+
+            product = connection.execute(
+                "SELECT id FROM products WHERE id = ?",
+                (product_id,)
+            ).fetchone()
+
             if product is None:
-                raise ValueError("A selected product does not exist.")
+                raise ValueError("Product not found.")
+
             cursor = connection.execute(
-                "INSERT INTO orders (user_id, product_id, quantity) VALUES (?, ?, ?)",
+                """
+                INSERT INTO orders (user_id, product_id, quantity)
+                VALUES (?, ?, ?)
+                """,
                 (user_id, product_id, quantity)
             )
+
             order_ids.append(cursor.lastrowid)
+
         connection.commit()
-        return jsonify({"order_ids": order_ids}), 201
+
+        return jsonify({
+            "order_ids": order_ids,
+            "message": "Order placed successfully!"
+        }), 201
+
     except (ValueError, TypeError) as error:
         connection.rollback()
         return jsonify({"error": str(error)}), 400
+
     finally:
         connection.close()
 
 
+# GET USER ORDERS
+
 @app.get("/api/orders/<int:user_id>")
 def get_user_orders(user_id):
     connection = get_db()
-    rows = connection.execute("""
-        SELECT orders.id AS order_id, products.name AS product_name,
-               orders.quantity, products.price
+
+    orders = connection.execute(
+        """
+        SELECT
+            orders.id AS order_id,
+            products.name AS product_name,
+            orders.quantity,
+            products.price
         FROM orders
-        JOIN products ON orders.product_id = products.id
+        JOIN products
+        ON orders.product_id = products.id
         WHERE orders.user_id = ?
         ORDER BY orders.id DESC
-    """, (user_id,)).fetchall()
+        """,
+        (user_id,)
+    ).fetchall()
+
     connection.close()
-    return jsonify([dict(row) for row in rows])
+
+    return jsonify([dict(order) for order in orders])
 
 
 if __name__ == "__main__":
     initialize_database()
-    print("Style Corner server is running at http://127.0.0.1:5000")
-    app.run(debug=True, port=5000)
+
+    print("Style Corner is running!")
+    print("Open http://127.0.0.1:5000")
+
+    app.run(host="127.0.0.1", port=5000, debug=True)
