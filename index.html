@@ -1,17 +1,91 @@
-
+ 
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Style Corner | Online Shop</title>
-    <link rel="stylesheet" href="https://aksaamai10.github.io/Online-shop/style.css?v=3">
+
+    <link rel="stylesheet" href="./style.css?v=20261222">
+
+    <style>
+        .collection-banner {
+            padding: 35px 8%;
+            text-align: center;
+            background: #eee8df;
+        }
+
+        .collection-banner p {
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: #a45c45;
+        }
+
+        .collection-banner h2 {
+            font-size: 32px;
+        }
+
+        .cart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .cart-header h2 {
+            font-size: 28px;
+        }
+
+        .cart-header button {
+            border: none;
+            background: none;
+            font-size: 25px;
+            cursor: pointer;
+        }
+
+        .shop-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+
+        .shop-controls input {
+            padding: 12px 14px;
+            border: 1px solid #e9e3da;
+            background: white;
+            outline: none;
+        }
+
+        .category-filters {
+            display: flex;
+            gap: 9px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .cart-summary {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px 0;
+        }
+
+        .cart-message {
+            color: #a45c45;
+        }
+    </style>
 </head>
 
 <body>
 
 <header class="site-header">
-    <a href="./index.html" class="logo">STYLE<span>CORNER</span></a>
+
+    <a href="./index.html" class="logo">
+        STYLE<span>CORNER</span>
+    </a>
 
     <nav>
         <a href="#shop">Shop</a>
@@ -20,24 +94,41 @@
     </nav>
 
     <div class="header-actions">
-        <span id="welcomeText"></span>
-        <button id="cartButton" class="cart-button" type="button">
+
+        <span id="welcomeText" class="welcome"></span>
+
+        <button
+            id="cartButton"
+            class="cart-button"
+            type="button">
+
             Bag <span id="cartCount">0</span>
+
         </button>
+
     </div>
+
 </header>
+
 
 <main>
 
     <!-- HERO SECTION -->
 
     <section class="hero">
+
         <div class="hero-content">
-            <p class="eyebrow">A LITTLE STYLE, EVERY DAY</p>
 
-            <h1>Find your<br><em>everyday favourite.</em></h1>
+            <p class="eyebrow">
+                A LITTLE STYLE, EVERY DAY
+            </p>
 
-            <p class="hero-description">
+            <h1>
+                Find your<br>
+                <em>everyday favourite.</em>
+            </h1>
+
+            <p>
                 Thoughtful accessories and simple essentials
                 selected to make your day brighter.
             </p>
@@ -45,39 +136,58 @@
             <a href="#shop" class="primary-button">
                 Explore collection
             </a>
+
         </div>
 
-        <div class="hero-image">
-            <img
-                src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=1000&q=85"
-                alt="Elegant everyday handbag">
+        <div class="hero-note">
+            NEW SEASON<br>
+            <strong>2026 COLLECTION</strong>
         </div>
+
     </section>
+
 
     <!-- COLLECTION BANNER -->
 
     <section class="collection-banner">
+
         <p>NEW SEASON</p>
+
         <h2>2026 COLLECTION</h2>
+
     </section>
 
-    <!-- SHOP -->
+
+    <!-- SHOP SECTION -->
 
     <section id="shop" class="shop-section">
 
-        <p class="eyebrow">THE COLLECTION</p>
-        <h2>Shop our favourites</h2>
+        <div class="section-heading">
 
-        <div class="shop-controls">
-            <label for="searchInput">Search products</label>
+            <div>
+                <p class="eyebrow">THE COLLECTION</p>
 
-            <input
-                type="search"
-                id="searchInput"
-                placeholder="Search products...">
+                <h2>Shop our favourites</h2>
+            </div>
+
+            <label class="search-label">
+
+                Search products
+
+                <input
+                    type="search"
+                    id="searchInput"
+                    placeholder="Search products...">
+
+            </label>
+
         </div>
 
-        <div class="category-filters">
+
+        <!-- CATEGORY FILTERS -->
+
+        <div class="filters">
+
             <button
                 class="filter active"
                 data-category="All"
@@ -105,78 +215,122 @@
                 type="button">
                 Accessories
             </button>
+
         </div>
 
-        <p id="shopMessage" aria-live="polite"></p>
 
-        <div id="productGrid" class="product-grid"></div>
+        <p id="shopMessage" class="shop-message">
+            Loading products...
+        </p>
+
+        <div
+            id="productGrid"
+            class="product-grid">
+        </div>
 
     </section>
 
-    <!-- ABOUT -->
+
+    <!-- ABOUT SECTION -->
 
     <section id="about" class="about-section">
 
-        <p class="eyebrow">OUR IDEA</p>
+        <div>
 
-        <h2>Small details.<br><em>Big feeling.</em></h2>
+            <p class="eyebrow">OUR IDEA</p>
+
+            <h2>
+                Small details.<br>
+                <em>Big feeling.</em>
+            </h2>
+
+        </div>
 
         <p>
             Style Corner is a student-made online shop concept.
             We bring together useful, lovely everyday accessories
-            in one simple place. Browse the collection, search by
-            name, and add your favourites to the bag.
+            in one simple place.
+
+            Browse the collection, search by name,
+            and add your favourites to the bag.
         </p>
 
     </section>
 
 </main>
 
+
 <!-- FOOTER -->
 
-<footer class="site-footer">
-    <a href="./index.html" class="logo">STYLECORNER</a>
-    <p>Made for the My Online Shop project · 2026</p>
+<footer>
+
+    <a href="./index.html" class="logo">
+        STYLE<span>CORNER</span>
+    </a>
+
+    <p>
+        Made for the My Online Shop project · 2026
+    </p>
+
 </footer>
+
 
 <!-- SHOPPING BAG -->
 
 <dialog id="cartDialog" class="cart-dialog">
 
-    <div class="cart-header">
+    <div class="dialog-heading">
+
         <h2>Your shopping bag</h2>
 
         <button
             id="closeCart"
+            class="close-button"
             type="button"
             aria-label="Close">
-            ✕
+
+            &times;
+
         </button>
+
     </div>
 
-    <div id="cartItems">
+
+    <div id="cartItems" class="empty-cart">
         Your bag is empty.
     </div>
 
-    <div class="cart-summary">
+
+    <div class="cart-total">
+
         <strong>Total:</strong>
-        <strong id="cartTotal">0 сом</strong>
+
+        <strong id="cartTotal">
+            0 сом
+        </strong>
+
     </div>
 
-    <p id="cartMessage" aria-live="polite"></p>
+
+    <p id="cartMessage" class="form-message"></p>
+
 
     <button
         id="checkoutButton"
         class="primary-button full-width"
         type="button">
+
         PLACE ORDER
+
     </button>
 
 </dialog>
 
-<!-- BACKEND CONNECTION -->
+
+<!-- JAVASCRIPT -->
 
 <script src="./shop-api.js"></script>
 
 </body>
 </html>
+```
