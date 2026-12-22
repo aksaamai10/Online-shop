@@ -1,3 +1,4 @@
+
 from pathlib import Path
 import os
 import sqlite3
@@ -6,8 +7,12 @@ from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash
 
+# BASIC SETTINGS
+
 BASE_DIR = Path(__file__).resolve().parent
-DATABASE = Path(os.environ.get("DATABASE_PATH", str(BASE_DIR / "shop.db")))
+DATABASE = Path(
+    os.environ.get("DATABASE_PATH", str(BASE_DIR / "shop.db"))
+)
 
 app = Flask(__name__)
 CORS(app)
@@ -47,6 +52,11 @@ def home():
     return send_from_directory(BASE_DIR, "index.html")
 
 
+@app.get("/index.html")
+def index_page():
+    return send_from_directory(BASE_DIR, "index.html")
+
+
 @app.get("/register.html")
 def register_page():
     return send_from_directory(BASE_DIR, "register.html")
@@ -66,17 +76,21 @@ def css_file():
 
 @app.get("/api/health")
 def health_check():
+    connection = get_db()
+
     try:
-        connection = get_db()
         connection.execute("SELECT 1")
-        connection.close()
 
         return jsonify({
             "status": "ok",
             "message": "Style Corner server is running!"
         })
     except sqlite3.Error:
-        return jsonify({"error": "Database connection failed."}), 500
+        return jsonify({
+            "error": "Database connection failed."
+        }), 500
+    finally:
+        connection.close()
 
 
 # GET ALL PRODUCTS
@@ -95,6 +109,12 @@ def get_products():
         ).fetchall()
 
         return jsonify([dict(product) for product in products])
+
+    except sqlite3.Error:
+        return jsonify({
+            "error": "Could not load products."
+        }), 500
+
     finally:
         connection.close()
 
@@ -145,6 +165,13 @@ def register():
             "error": "This email is already registered."
         }), 409
 
+    except sqlite3.Error:
+        connection.rollback()
+
+        return jsonify({
+            "error": "Registration failed. Please try again."
+        }), 500
+
     finally:
         connection.close()
 
@@ -159,10 +186,14 @@ def create_order():
     items = data.get("items", [])
 
     if not isinstance(user_id, int) or isinstance(user_id, bool):
-        return jsonify({"error": "Please register first."}), 400
+        return jsonify({
+            "error": "Please register first."
+        }), 400
 
     if not isinstance(items, list) or not items:
-        return jsonify({"error": "Your bag is empty."}), 400
+        return jsonify({
+            "error": "Your bag is empty."
+        }), 400
 
     connection = get_db()
 
@@ -180,6 +211,7 @@ def create_order():
         order_ids = []
 
         for item in items:
+
             if not isinstance(item, dict):
                 raise ValueError("Invalid order item.")
 
@@ -223,7 +255,17 @@ def create_order():
 
     except (ValueError, TypeError) as error:
         connection.rollback()
-        return jsonify({"error": str(error)}), 400
+
+        return jsonify({
+            "error": str(error)
+        }), 400
+
+    except sqlite3.Error:
+        connection.rollback()
+
+        return jsonify({
+            "error": "Could not save your order."
+        }), 500
 
     finally:
         connection.close()
@@ -231,7 +273,7 @@ def create_order():
 
 # GET USER ORDERS
 
-@app.get("/api/orders/&lt;int:user_id&gt;")
+@app.get("/api/orders/<int:user_id>")
 def get_user_orders(user_id):
     connection = get_db()
 
@@ -245,7 +287,7 @@ def get_user_orders(user_id):
                 products.price
             FROM orders
             JOIN products
-            ON orders.product_id = products.id
+                ON orders.product_id = products.id
             WHERE orders.user_id = ?
             ORDER BY orders.id DESC
             """,
@@ -253,6 +295,12 @@ def get_user_orders(user_id):
         ).fetchall()
 
         return jsonify([dict(order) for order in orders])
+
+    except sqlite3.Error:
+        return jsonify({
+            "error": "Could not load orders."
+        }), 500
+
     finally:
         connection.close()
 
@@ -260,9 +308,15 @@ def get_user_orders(user_id):
 # START SERVER
 
 if __name__ == "__main__":
+
     initialize_database()
 
     port = int(os.environ.get("PORT", 5000))
 
     print("Style Corner is running!")
-    app.run(host="0.0.0.0", port=port, debug=False)
+
+    app.run(
+        host="0.0.0.0",
+        port=port,
+        debug=False
+    )
