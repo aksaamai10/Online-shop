@@ -1,6 +1,6 @@
 # Style Corner – My Online Shop
 
-**Student code:** [Your student code]
+**Student name:** Zhumasheva Aksaamai
 
 **My shop sells:** Bags, jewellery and everyday accessories.
 
