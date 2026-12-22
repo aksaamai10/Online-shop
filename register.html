@@ -69,6 +69,7 @@
 
             <button
                 class="primary-button full-width"
+                id="registerButton"
                 type="submit"
             >
                 CREATE ACCOUNT
@@ -89,85 +90,109 @@
     </main>
 
     <script>
+        const API_URL = "/api";
 
-    const form = document.getElementById("registerForm");
-
-    form.addEventListener("submit", function(event) {
-
-        event.preventDefault();
-
-        const name = document.getElementById("fullName")
-            .value.trim();
-
-        const email = document.getElementById("email")
-            .value.trim().toLowerCase();
-
-        const password = document.getElementById("password")
-            .value;
-
+        const form = document.getElementById("registerForm");
         const message = document.getElementById("formMessage");
+        const button = document.getElementById("registerButton");
 
-        message.textContent = "";
+        form.addEventListener("submit", async function(event) {
 
-        if (name.length < 2) {
-            message.textContent = "Please enter your full name.";
-            return;
-        }
+            event.preventDefault();
 
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            message.textContent = "Please enter a valid email.";
-            return;
-        }
+            const name = document.getElementById("fullName")
+                .value.trim();
 
-        if (password.length < 6) {
-            message.textContent =
-                "Password must contain at least 6 characters.";
-            return;
-        }
+            const email = document.getElementById("email")
+                .value.trim().toLowerCase();
 
-        // DEMO REGISTRATION FOR GITHUB PAGES
+            const password = document.getElementById("password")
+                .value;
 
-        let users = JSON.parse(
-            localStorage.getItem("styleCornerUsers") || "[]"
-        );
+            message.textContent = "";
 
-        const existingUser = users.find(
-            user => user.email === email
-        );
+            if (name.length < 2) {
+                message.textContent =
+                    "Please enter your full name.";
+                return;
+            }
 
-        if (existingUser) {
-            message.textContent =
-                "This email is already registered.";
-            return;
-        }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                message.textContent =
+                    "Please enter a valid email.";
+                return;
+            }
 
-        const newUser = {
-            id: Date.now(),
-            name: name,
-            email: email
-        };
+            if (password.length < 6) {
+                message.textContent =
+                    "Password must contain at least 6 characters.";
+                return;
+            }
 
-        users.push(newUser);
+            button.disabled = true;
+            button.textContent = "CREATING ACCOUNT...";
 
-        localStorage.setItem(
-            "styleCornerUsers",
-            JSON.stringify(users)
-        );
+            try {
 
-        localStorage.setItem("shopUserId", String(newUser.id));
-        localStorage.setItem("shopUserName", newUser.name);
+                const response = await fetch(`${API_URL}/register`, {
 
-        message.textContent =
-            "Registration successful! Welcome to Style Corner.";
+                    method: "POST",
 
-        form.reset();
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
 
-        setTimeout(() => {
-            window.location.href = "./index.html";
-        }, 1500);
+                    body: JSON.stringify({
+                        name: name,
+                        email: email,
+                        password: password
+                    })
 
-    });
+                });
 
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.error || "Registration failed."
+                    );
+                }
+
+                // SAVE USER INFORMATION
+
+                localStorage.setItem(
+                    "shopUserId",
+                    String(result.user_id)
+                );
+
+                localStorage.setItem(
+                    "shopUserName",
+                    result.name
+                );
+
+                message.textContent =
+                    "Registration successful! Welcome to Style Corner.";
+
+                form.reset();
+
+                setTimeout(() => {
+                    window.location.href = "./index.html";
+                }, 1500);
+
+            } catch (error) {
+
+                message.textContent =
+                    error.message ||
+                    "Could not connect to the shop server.";
+
+            } finally {
+
+                button.disabled = false;
+                button.textContent = "CREATE ACCOUNT";
+
+            }
+
+        });
     </script>
 
 </body>
