@@ -84,7 +84,7 @@ Stores customer purchases.
 | quantity | INTEGER |
 | created_at | TEXT |
 
-Screenshot: `images/database.png`
+Screenshot: [images/database.png]
 
 ### Database questions
 
