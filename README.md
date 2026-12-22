@@ -25,7 +25,7 @@
 
 ## 2. Diagram
 
-Screenshot: `images/diagram.png`
+Screenshot: `diagram.png`
 
 ### My diagram in words
 
