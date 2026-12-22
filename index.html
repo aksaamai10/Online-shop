@@ -21,7 +21,7 @@
 
     <div class="header-actions">
         <span id="welcomeText"></span>
-        <button id="cartButton" class="cart-button">
+        <button id="cartButton" class="cart-button" type="button">
             Bag <span id="cartCount">0</span>
         </button>
     </div>
@@ -74,15 +74,37 @@
             <input
                 type="search"
                 id="searchInput"
-                placeholder="Search products..."
-            >
+                placeholder="Search products...">
         </div>
 
         <div class="category-filters">
-            <button class="filter active" data-category="All">All</button>
-            <button class="filter" data-category="Bags">Bags</button>
-            <button class="filter" data-category="Jewellery">Jewellery</button>
-            <button class="filter" data-category="Accessories">Accessories</button>
+            <button
+                class="filter active"
+                data-category="All"
+                type="button">
+                All
+            </button>
+
+            <button
+                class="filter"
+                data-category="Bags"
+                type="button">
+                Bags
+            </button>
+
+            <button
+                class="filter"
+                data-category="Jewellery"
+                type="button">
+                Jewellery
+            </button>
+
+            <button
+                class="filter"
+                data-category="Accessories"
+                type="button">
+                Accessories
+            </button>
         </div>
 
         <p id="shopMessage" aria-live="polite"></p>
@@ -124,7 +146,10 @@
     <div class="cart-header">
         <h2>Your shopping bag</h2>
 
-        <button id="closeCart" type="button" aria-label="Close">
+        <button
+            id="closeCart"
+            type="button"
+            aria-label="Close">
             ✕
         </button>
     </div>
@@ -140,277 +165,18 @@
 
     <p id="cartMessage" aria-live="polite"></p>
 
-    <button id="checkoutButton" class="primary-button full-width">
+    <button
+        id="checkoutButton"
+        class="primary-button full-width"
+        type="button">
         PLACE ORDER
     </button>
 
 </dialog>
 
-<script>
-const products = [
-    {
-        id: 1,
-        name: "Everyday Tote",
-        description: "A roomy bag for everyday essentials.",
-        price: 1450,
-        category: "Bags",
-        image: "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=900&q=85"
-    },
-    {
-        id: 2,
-        name: "Minimal Shoulder Bag",
-        description: "A clean and versatile shoulder bag.",
-        price: 2200,
-        category: "Bags",
-        image: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=900&q=85"
-    },
-    {
-        id: 3,
-        name: "Golden Hoop Earrings",
-        description: "Simple hoops for an elegant look.",
-        price: 650,
-        category: "Jewellery",
-        image: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=900&q=85"
-    },
-    {
-        id: 4,
-        name: "Layered Necklace",
-        description: "A delicate layered necklace design.",
-        price: 890,
-        category: "Jewellery",
-        image: "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=900&q=85"
-    },
-    {
-        id: 5,
-        name: "Classic Sunglasses",
-        description: "A timeless frame for sunny days.",
-        price: 1100,
-        category: "Accessories",
-        image: "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=900&q=85"
-    },
-    {
-        id: 6,
-        name: "Soft Hair Clip Set",
-        description: "Everyday clips in neutral colours.",
-        price: 420,
-        category: "Accessories",
-        image: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=900&q=85"
-    }
-];
+<!-- BACKEND CONNECTION -->
 
-let cart = JSON.parse(localStorage.getItem("styleCornerCart") || "[]");
-let activeCategory = "All";
-
-const productGrid = document.getElementById("productGrid");
-const searchInput = document.getElementById("searchInput");
-
-function renderProducts() {
-    const search = searchInput.value.toLowerCase().trim();
-
-    const filtered = products.filter(product => {
-        const categoryMatch =
-            activeCategory === "All" ||
-            product.category === activeCategory;
-
-        const searchMatch =
-            product.name.toLowerCase().includes(search) ||
-            product.description.toLowerCase().includes(search);
-
-        return categoryMatch && searchMatch;
-    });
-
-    productGrid.innerHTML = "";
-
-    document.getElementById("shopMessage").textContent =
-        `${filtered.length} products found`;
-
-    filtered.forEach(product => {
-        const card = document.createElement("article");
-        card.className = "product-card";
-
-        const imageWrap = document.createElement("div");
-        imageWrap.className = "product-image-wrap";
-
-        const image = document.createElement("img");
-        image.className = "product-image";
-        image.src = product.image;
-        image.alt = product.name;
-        image.loading = "lazy";
-
-        imageWrap.appendChild(image);
-
-        const category = document.createElement("span");
-        category.className = "product-category";
-        category.textContent = product.category;
-
-        imageWrap.appendChild(category);
-
-        const info = document.createElement("div");
-        info.className = "product-info";
-
-        const name = document.createElement("h3");
-        name.textContent = product.name;
-
-        const description = document.createElement("p");
-        description.textContent = product.description;
-
-        const price = document.createElement("strong");
-        price.className = "product-price";
-        price.textContent = product.price.toLocaleString() + " сом";
-
-        info.append(name, description, price);
-
-        const button = document.createElement("button");
-        button.className = "add-button";
-        button.textContent = "ADD TO BAG";
-
-        button.addEventListener("click", () => addToCart(product));
-
-        card.append(imageWrap, info, button);
-        productGrid.appendChild(card);
-    });
-}
-
-function saveCart() {
-    localStorage.setItem("styleCornerCart", JSON.stringify(cart));
-}
-
-function addToCart(product) {
-    const existing = cart.find(item => item.id === product.id);
-
-    if (existing) {
-        existing.quantity++;
-    } else {
-        cart.push({...product, quantity: 1});
-    }
-
-    saveCart();
-    updateCart();
-}
-
-function updateCart() {
-    const container = document.getElementById("cartItems");
-
-    const count = cart.reduce(
-        (sum, item) => sum + item.quantity, 0
-    );
-
-    document.getElementById("cartCount").textContent = count;
-
-    container.innerHTML = "";
-
-    if (cart.length === 0) {
-        container.textContent = "Your bag is empty.";
-    }
-
-    cart.forEach(item => {
-        const line = document.createElement("div");
-        line.className = "cart-line";
-
-        const name = document.createElement("span");
-        name.textContent = `${item.name} × ${item.quantity}`;
-
-        const price = document.createElement("strong");
-        price.textContent =
-            (item.price * item.quantity).toLocaleString() + " сом";
-
-        const remove = document.createElement("button");
-        remove.textContent = "Remove";
-
-        remove.addEventListener("click", () => {
-            cart = cart.filter(product => product.id !== item.id);
-            saveCart();
-            updateCart();
-        });
-
-        line.append(name, price, remove);
-        container.appendChild(line);
-    });
-
-    const total = cart.reduce(
-        (sum, item) => sum + item.price * item.quantity, 0
-    );
-
-    document.getElementById("cartTotal").textContent =
-        total.toLocaleString() + " сом";
-}
-
-// SEARCH
-
-searchInput.addEventListener("input", renderProducts);
-
-// CATEGORY FILTERS
-
-document.querySelectorAll(".filter").forEach(button => {
-    button.addEventListener("click", () => {
-        activeCategory = button.dataset.category;
-
-        document.querySelectorAll(".filter").forEach(item => {
-            item.classList.remove("active");
-        });
-
-        button.classList.add("active");
-        renderProducts();
-    });
-});
-
-// OPEN AND CLOSE BAG
-
-document.getElementById("cartButton").addEventListener("click", () => {
-    updateCart();
-    document.getElementById("cartDialog").showModal();
-});
-
-document.getElementById("closeCart").addEventListener("click", () => {
-    document.getElementById("cartDialog").close();
-});
-
-// PLACE ORDER - DEMO
-
-document.getElementById("checkoutButton").addEventListener("click", () => {
-    const message = document.getElementById("cartMessage");
-
-    if (!localStorage.getItem("shopUserId")) {
-        message.textContent = "Please register before placing an order.";
-        return;
-    }
-
-    if (cart.length === 0) {
-        message.textContent = "Your bag is empty.";
-        return;
-    }
-
-    const orders = JSON.parse(
-        localStorage.getItem("styleCornerOrders") || "[]"
-    );
-
-    orders.push({
-        userId: localStorage.getItem("shopUserId"),
-        items: cart,
-        date: new Date().toISOString()
-    });
-
-    localStorage.setItem("styleCornerOrders", JSON.stringify(orders));
-
-    cart = [];
-    saveCart();
-    updateCart();
-
-    message.textContent = "Your demo order has been saved!";
-});
-
-// WELCOME MESSAGE
-
-const savedName = localStorage.getItem("shopUserName");
-
-if (savedName) {
-    document.getElementById("welcomeText").textContent =
-        "Hello, " + savedName;
-}
-
-renderProducts();
-updateCart();
-</script>
+<script src="./shop-api.js"></script>
 
 </body>
 </html>
