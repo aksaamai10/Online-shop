@@ -41,6 +41,9 @@ The database returns information to the backend, and the backend sends JSON resp
 
 The three parts work together to make my online shop function.
 
+picture: 
+
+[Online-shop](images/database.png)
 ---
 
 ## 3. Database
@@ -84,7 +87,7 @@ Stores customer purchases.
 | quantity | INTEGER |
 | created_at | TEXT |
 
-Screenshot: [Online-shop](images/database.png)
+picture: [Online-shop](images/database.png)
 
 ### Database questions
 
