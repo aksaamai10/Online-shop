@@ -1,5 +1,5 @@
-
 from pathlib import Path
+import os
 import sqlite3
 
 from flask import Flask, jsonify, request, send_from_directory
@@ -7,29 +7,37 @@ from flask_cors import CORS
 from werkzeug.security import generate_password_hash
 
 BASE_DIR = Path(__file__).resolve().parent
-DATABASE = BASE_DIR / "shop.db"
+DATABASE = Path(os.environ.get("DATABASE_PATH", str(BASE_DIR / "shop.db")))
 
 app = Flask(__name__)
 CORS(app)
 
 
+# DATABASE CONNECTION
+
 def get_db():
-    connection = sqlite3.connect(DATABASE)
+    connection = sqlite3.connect(DATABASE, timeout=10)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
 
 
 def initialize_database():
+    schema_path = BASE_DIR / "database.sql"
+
+    if not schema_path.exists():
+        raise FileNotFoundError("database.sql was not found.")
+
+    DATABASE.parent.mkdir(parents=True, exist_ok=True)
+
     connection = get_db()
 
-    schema = (BASE_DIR / "database.sql").read_text(
-        encoding="utf-8"
-    )
-
-    connection.executescript(schema)
-    connection.commit()
-    connection.close()
+    try:
+        schema = schema_path.read_text(encoding="utf-8")
+        connection.executescript(schema)
+        connection.commit()
+    finally:
+        connection.close()
 
 
 # FRONTEND PAGES
@@ -49,9 +57,26 @@ def javascript_file():
     return send_from_directory(BASE_DIR, "shop-api.js")
 
 
-@app.get("/css/<path:filename>")
-def css_file(filename):
-    return send_from_directory(BASE_DIR / "css", filename)
+@app.get("/style.css")
+def css_file():
+    return send_from_directory(BASE_DIR, "style.css")
+
+
+# HEALTH CHECK
+
+@app.get("/api/health")
+def health_check():
+    try:
+        connection = get_db()
+        connection.execute("SELECT 1")
+        connection.close()
+
+        return jsonify({
+            "status": "ok",
+            "message": "Style Corner server is running!"
+        })
+    except sqlite3.Error:
+        return jsonify({"error": "Database connection failed."}), 500
 
 
 # GET ALL PRODUCTS
@@ -60,17 +85,18 @@ def css_file(filename):
 def get_products():
     connection = get_db()
 
-    products = connection.execute(
-        """
-        SELECT id, name, description, price, category, image_url
-        FROM products
-        ORDER BY id
-        """
-    ).fetchall()
+    try:
+        products = connection.execute(
+            """
+            SELECT id, name, description, price, category, image_url
+            FROM products
+            ORDER BY id
+            """
+        ).fetchall()
 
-    connection.close()
-
-    return jsonify([dict(product) for product in products])
+        return jsonify([dict(product) for product in products])
+    finally:
+        connection.close()
 
 
 # REGISTER USER
@@ -147,11 +173,16 @@ def create_order():
         ).fetchone()
 
         if user is None:
-            return jsonify({"error": "User not found. Please register again."}), 404
+            return jsonify({
+                "error": "User not found. Please register again."
+            }), 404
 
         order_ids = []
 
         for item in items:
+            if not isinstance(item, dict):
+                raise ValueError("Invalid order item.")
+
             product_id = item.get("product_id")
             quantity = item.get("quantity", 1)
 
@@ -200,35 +231,38 @@ def create_order():
 
 # GET USER ORDERS
 
-@app.get("/api/orders/<int:user_id>")
+@app.get("/api/orders/&lt;int:user_id&gt;")
 def get_user_orders(user_id):
     connection = get_db()
 
-    orders = connection.execute(
-        """
-        SELECT
-            orders.id AS order_id,
-            products.name AS product_name,
-            orders.quantity,
-            products.price
-        FROM orders
-        JOIN products
-        ON orders.product_id = products.id
-        WHERE orders.user_id = ?
-        ORDER BY orders.id DESC
-        """,
-        (user_id,)
-    ).fetchall()
+    try:
+        orders = connection.execute(
+            """
+            SELECT
+                orders.id AS order_id,
+                products.name AS product_name,
+                orders.quantity,
+                products.price
+            FROM orders
+            JOIN products
+            ON orders.product_id = products.id
+            WHERE orders.user_id = ?
+            ORDER BY orders.id DESC
+            """,
+            (user_id,)
+        ).fetchall()
 
-    connection.close()
+        return jsonify([dict(order) for order in orders])
+    finally:
+        connection.close()
 
-    return jsonify([dict(order) for order in orders])
 
+# START SERVER
 
 if __name__ == "__main__":
     initialize_database()
 
-    print("Style Corner is running!")
-    print("Open http://127.0.0.1:5000")
+    port = int(os.environ.get("PORT", 5000))
 
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    print("Style Corner is running!")
+    app.run(host="0.0.0.0", port=port, debug=False)
