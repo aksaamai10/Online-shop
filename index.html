@@ -1,5 +1,4 @@
- 
-```html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,9 +7,14 @@
 
     <title>Style Corner | Online Shop</title>
 
-    <link rel="stylesheet" href="./style.css?v=20261222">
+    <link rel="stylesheet" href="./style.css?v=999">
 
+    <!-- TEMPORARY TEST -->
     <style>
+        body {
+            background: pink !important;
+        }
+
         .collection-banner {
             padding: 35px 8%;
             text-align: center;
@@ -101,19 +105,14 @@
             id="cartButton"
             class="cart-button"
             type="button">
-
             Bag <span id="cartCount">0</span>
-
         </button>
 
     </div>
 
 </header>
 
-
 <main>
-
-    <!-- HERO SECTION -->
 
     <section class="hero">
 
@@ -146,9 +145,6 @@
 
     </section>
 
-
-    <!-- COLLECTION BANNER -->
-
     <section class="collection-banner">
 
         <p>NEW SEASON</p>
@@ -157,16 +153,12 @@
 
     </section>
 
-
-    <!-- SHOP SECTION -->
-
     <section id="shop" class="shop-section">
 
         <div class="section-heading">
 
             <div>
                 <p class="eyebrow">THE COLLECTION</p>
-
                 <h2>Shop our favourites</h2>
             </div>
 
@@ -183,55 +175,37 @@
 
         </div>
 
-
-        <!-- CATEGORY FILTERS -->
-
         <div class="filters">
 
-            <button
-                class="filter active"
-                data-category="All"
-                type="button">
+            <button class="filter active"
+                data-category="All" type="button">
                 All
             </button>
 
-            <button
-                class="filter"
-                data-category="Bags"
-                type="button">
+            <button class="filter"
+                data-category="Bags" type="button">
                 Bags
             </button>
 
-            <button
-                class="filter"
-                data-category="Jewellery"
-                type="button">
+            <button class="filter"
+                data-category="Jewellery" type="button">
                 Jewellery
             </button>
 
-            <button
-                class="filter"
-                data-category="Accessories"
-                type="button">
+            <button class="filter"
+                data-category="Accessories" type="button">
                 Accessories
             </button>
 
         </div>
 
-
         <p id="shopMessage" class="shop-message">
             Loading products...
         </p>
 
-        <div
-            id="productGrid"
-            class="product-grid">
-        </div>
+        <div id="productGrid" class="product-grid"></div>
 
     </section>
-
-
-    <!-- ABOUT SECTION -->
 
     <section id="about" class="about-section">
 
@@ -259,9 +233,6 @@
 
 </main>
 
-
-<!-- FOOTER -->
-
 <footer>
 
     <a href="./index.html" class="logo">
@@ -274,9 +245,6 @@
 
 </footer>
 
-
-<!-- SHOPPING BAG -->
-
 <dialog id="cartDialog" class="cart-dialog">
 
     <div class="dialog-heading">
@@ -288,18 +256,14 @@
             class="close-button"
             type="button"
             aria-label="Close">
-
             &times;
-
         </button>
 
     </div>
 
-
     <div id="cartItems" class="empty-cart">
         Your bag is empty.
     </div>
-
 
     <div class="cart-total">
 
@@ -311,26 +275,18 @@
 
     </div>
 
-
     <p id="cartMessage" class="form-message"></p>
-
 
     <button
         id="checkoutButton"
         class="primary-button full-width"
         type="button">
-
         PLACE ORDER
-
     </button>
 
 </dialog>
-
-
-<!-- JAVASCRIPT -->
 
 <script src="./shop-api.js"></script>
 
 </body>
 </html>
-```
